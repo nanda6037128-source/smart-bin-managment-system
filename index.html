@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartBin — Smart Bin Fill-Level Monitoring &amp; Dispatch System</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Optional Leaflet.js for OpenStreetMap view when online; falls back cleanly to SVG Schematic Map when offline -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Dark Green Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <img src="assets/logo.svg" alt="SmartBin Logo" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-title">SmartBin</span>
+          <span class="brand-subtitle">IoT Dispatch OS</span>
+        </div>
+        <button id="close-sidebar-btn" class="icon-btn mobile-only" aria-label="Close navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-section-label">Operations</div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-page="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-page="monitoring">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6h12Z"/><path d="M10 11v6M14 11v6"/></svg>
+          <span>Bin Monitoring</span>
+          <span class="nav-badge" id="nav-badge-dispatch">0</span>
+        </button>
+        <button class="nav-item" data-page="priority-queue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="13" r="2.5"/><circle cx="18" cy="13" r="2.5"/><circle cx="3.5" cy="20" r="2"/><circle cx="9" cy="20" r="2"/><path d="M10.4 7 7.4 11M13.6 7l3 4M5 15.3 4 18M7.1 15.3l1.3 2.7"/></svg>
+          <span>Priority Queue</span>
+        </button>
+        <button class="nav-item" data-page="prediction">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/><circle cx="20" cy="7" r="1.5" fill="currentColor"/></svg>
+          <span>Overflow Prediction</span>
+        </button>
+
+        <div class="sidebar-section-label">Fleet &amp; Logistics</div>
+        <button class="nav-item" data-page="trucks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17h4V5H2v12h3m10 0h2l3-4v-3h-5v7Z"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+          <span>Truck Management</span>
+        </button>
+        <button class="nav-item" data-page="routes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+          <span>Route Optimization</span>
+        </button>
+        <button class="nav-item" data-page="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg>
+          <span>Collection History</span>
+        </button>
+
+        <div class="sidebar-section-label">System</div>
+        <button class="nav-item" data-page="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.41 1.09H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="telemetry-pill">
+          <span class="pulse-dot"></span>
+          <div>
+            <div class="telemetry-title">Simulated IoT Mesh</div>
+            <div class="telemetry-sub" id="sidebar-last-sync">Telemetry Active</div>
+          </div>
+        </div>
+        <div class="project-credit">
+          <span>O Nanda Kishore (25091A32A8)</span>
+          <span>P Nandu (25091A32A9)</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Workspace -->
+    <div class="main-wrapper">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="open-sidebar-btn" class="icon-btn mobile-only" aria-label="Open navigation menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+          </button>
+          <div>
+            <h1 id="page-title" class="page-title">Dashboard</h1>
+            <p id="page-subtitle" class="page-subtitle">Real-time municipal fill-level telemetry, Min-Heap priority &amp; fleet dispatch</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="global-simulate-btn" class="btn btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12a10 10 0 0 1 18.3-5.6"/><path d="M22 4v6h-6"/><path d="M22 12a10 10 0 0 1-18.3 5.6"/><path d="M2 20v-6h6"/></svg>
+            <span>Simulate Sensor Update</span>
+          </button>
+          <button id="global-quick-dispatch-btn" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span>Quick Dispatch</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Page Views Container -->
+      <main class="content-area">
+        <!-- ==================== PAGE 1: DASHBOARD ==================== -->
+        <section id="page-dashboard" class="page-view active">
+          <div class="kpi-grid" id="dashboard-kpis">
+            <!-- Populated dynamically by app.js -->
+          </div>
+
+          <div class="grid-2-1">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Bin Fill-Level Overview</h2>
+                  <p class="card-subtitle">Live fill percentage across municipal zones with monitor &amp; dispatch thresholds</p>
+                </div>
+                <div class="chart-legend-inline">
+                  <span class="legend-item"><i class="dot dot-green"></i>Normal</span>
+                  <span class="legend-item"><i class="dot dot-amber"></i>Monitor</span>
+                  <span class="legend-item"><i class="dot dot-red"></i>Dispatch</span>
+                </div>
+              </div>
+              <div id="chart-fill-overview" class="chart-container"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Waste Collection Activity</h2>
+                  <p class="card-subtitle">Pickups &amp; average fill percentage over recent shifts</p>
+                </div>
+              </div>
+              <div id="chart-collection-activity" class="chart-container"></div>
+            </article>
+          </div>
+
+          <div class="grid-3">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Recent Alerts</h2>
+                  <p class="card-subtitle">Threshold &amp; predictive overflow warnings</p>
+                </div>
+                <span class="badge badge-danger" id="alerts-count-badge">0 Active</span>
+              </div>
+              <div id="dashboard-alerts-list" class="stack-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Priority Bins (Min-Heap)</h2>
+                  <p class="card-subtitle">Fullest bins ranked by lowest <code>100 - fill</code></p>
+                </div>
+                <button class="btn-link" data-nav-jump="priority-queue">View Heap &rarr;</button>
+              </div>
+              <div id="dashboard-priority-list" class="stack-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Truck Status Overview</h2>
+                  <p class="card-subtitle">Fleet availability &amp; active route loads</p>
+                </div>
+                <button class="btn-link" data-nav-jump="trucks">Manage Fleet &rarr;</button>
+              </div>
+              <div id="dashboard-trucks-list" class="stack-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 2: BIN MONITORING ==================== -->
+        <section id="page-monitoring" class="page-view">
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <div class="search-box">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  <input type="text" id="bin-search-input" placeholder="Search by Bin ID or Zone..." />
+                </div>
+                <select id="bin-status-filter" class="select-input" aria-label="Filter by bin status">
+                  <option value="ALL">All Statuses</option>
+                  <option value="DISPATCH_NOW">Dispatch Now (DISPATCH_NOW)</option>
+                  <option value="SCHEDULE_NEXT_SHIFT">Schedule Next Shift (Monitor)</option>
+                  <option value="STANDBY">Standby (Normal)</option>
+                </select>
+                <select id="bin-band-filter" class="select-input" aria-label="Filter by fill percentage band">
+                  <option value="ALL">All Fill Bands</option>
+                  <option value="DISPATCH">80–100% (Dispatch)</option>
+                  <option value="MONITOR">50–79% (Monitor)</option>
+                  <option value="NORMAL">0–50% (Normal)</option>
+                </select>
+              </div>
+              <div class="toolbar-right">
+                <button id="monitoring-simulate-btn" class="btn btn-secondary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12a10 10 0 0 1 18.3-5.6"/><path d="M22 4v6h-6"/></svg>
+                  <span>Simulate Sensor Update</span>
+                </button>
+                <button id="add-bin-btn" class="btn btn-primary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                  <span>Add New Bin</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Bin ID</th>
+                    <th>Zone</th>
+                    <th>Fill Progress (0–50 / 50–79 / 80–100%)</th>
+                    <th>Previous Fill</th>
+                    <th>Current Fill</th>
+                    <th>Fill Rate</th>
+                    <th>Time to Full</th>
+                    <th>Bin Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="monitoring-table-body"></tbody>
+              </table>
+            </div>
+            <div id="monitoring-empty-state" class="empty-state hidden">
+              <p>No smart bins match your current search or filter criteria.</p>
+              <button id="clear-bin-filters-btn" class="btn btn-secondary btn-sm">Clear Filters</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 3: MIN-HEAP PRIORITY QUEUE ==================== -->
+        <section id="page-priority-queue" class="page-view">
+          <div class="info-banner">
+            <div class="info-banner-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="13" r="2.5"/><circle cx="18" cy="13" r="2.5"/><path d="M10.4 7 7.4 11M13.6 7l3 4"/></svg>
+            </div>
+            <div>
+              <strong>Real Binary Min-Heap Data Structure:</strong> Priority is computed as <code>priority = 100 - fillLevel</code>.
+              Because a Min-Heap keeps the smallest key at the root (<code>index 0</code>), the fullest garbage bin automatically rises to the top in <code>O(log n)</code> time via <code>heapifyUp()</code> and <code>heapifyDown()</code>.
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-4" id="heap-stats-cards"></div>
+
+          <div class="grid-2-1">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Visual Binary Min-Heap Tree</h2>
+                  <p class="card-subtitle">Interactive heap hierarchy showing node index, Bin ID, Fill %, and Priority key</p>
+                </div>
+                <div class="btn-group">
+                  <button id="heap-extract-btn" class="btn btn-primary btn-sm">Extract Minimum</button>
+                  <button id="heap-rebuild-btn" class="btn btn-secondary btn-sm">Clear &amp; Rebuild Queue</button>
+                </div>
+              </div>
+              <div id="heap-tree-canvas" class="heap-tree-canvas"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Heap Operations</h2>
+                  <p class="card-subtitle">Insert custom or existing bins &amp; inspect trace</p>
+                </div>
+              </div>
+              <form id="heap-insert-form" class="form-stack">
+                <div class="form-group">
+                  <label for="heap-insert-id">Bin ID</label>
+                  <input type="text" id="heap-insert-id" placeholder="e.g., BIN-107" required />
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="heap-insert-zone">Zone</label>
+                    <input type="text" id="heap-insert-zone" placeholder="e.g., Bus Terminal" value="Civic Plaza" />
+                  </div>
+                  <div class="form-group">
+                    <label for="heap-insert-fill">Fill Level (%)</label>
+                    <input type="number" id="heap-insert-fill" min="0" max="100" step="0.1" value="88" required />
+                  </div>
+                </div>
+                <div class="formula-preview">
+                  Calculated Priority: <strong id="heap-insert-priority-preview">12.00</strong> <span>(100 - fillLevel)</span>
+                </div>
+                <button type="submit" class="btn btn-primary full-width">Insert into Min-Heap</button>
+              </form>
+
+              <div class="divider"></div>
+              <div class="subcard-title">Recent Heap Operation Log</div>
+              <div id="heap-operation-log" class="operation-log"></div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Heap Array Representation (Level-Order)</h2>
+                <p class="card-subtitle">Underlying array indices showing parent-child index mapping: <code>parent = Math.floor((i - 1) / 2)</code></p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Heap Index</th>
+                    <th>Bin ID</th>
+                    <th>Zone</th>
+                    <th>Fill Percentage</th>
+                    <th>Heap Priority (100 - Fill)</th>
+                    <th>Parent / Children Indices</th>
+                    <th>Dispatch Status</th>
+                  </tr>
+                </thead>
+                <tbody id="heap-table-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ==================== PAGE 4: OVERFLOW PREDICTION ==================== -->
+        <section id="page-prediction" class="page-view">
+          <div class="card prediction-hero-card">
+            <div class="prediction-hero-head">
+              <div>
+                <h2 class="card-title">Ultrasonic Sensor &amp; Linear Fill-Velocity Forecasting</h2>
+                <p class="card-subtitle">Implemented directly from your Python telemetry pipeline (speed of sound = <code>0.0343 cm/&mu;s</code>)</p>
+              </div>
+              <button id="prediction-simulate-btn" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12a10 10 0 0 1 18.3-5.6"/><path d="M22 4v6h-6"/><path d="M22 12a10 10 0 0 1-18.3 5.6"/><path d="M2 20v-6h6"/></svg>
+                <span>Simulate Sensor Update</span>
+              </button>
+            </div>
+            <div class="formula-grid">
+              <div class="formula-box">
+                <span class="formula-label">1. Ultrasonic Empty Space</span>
+                <code>emptyDistance = (echoDuration * 0.0343) / 2</code>
+              </div>
+              <div class="formula-box">
+                <span class="formula-label">2. Fill Percentage</span>
+                <code>fillPercentage = ((binHeight - emptyDistance) / binHeight) * 100</code>
+              </div>
+              <div class="formula-box">
+                <span class="formula-label">3. Fill Velocity Rate</span>
+                <code>fillRate = (currentFill - previousFill) / elapsedHours</code>
+              </div>
+              <div class="formula-box">
+                <span class="formula-label">4. Time to Full (TTF)</span>
+                <code>timeToFull = (100 - currentFill) / fillRate</code>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2-1">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Live Overflow Forecast &amp; Dispatch Manifest</h2>
+                  <p class="card-subtitle">Sorted by predicted overflow urgency (earliest Time-to-Full &amp; critical capacity)</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Bin ID</th>
+                      <th>Zone</th>
+                      <th>Echo (&mu;s)</th>
+                      <th>Prev &rarr; Curr Fill</th>
+                      <th>Fill Rate</th>
+                      <th>Predicted Overflow Time</th>
+                      <th>Dispatch Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="prediction-table-body"></tbody>
+                </table>
+              </div>
+              <div id="predictive-insight-box" class="insight-callout"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Ultrasonic Formula Sandbox</h2>
+                  <p class="card-subtitle">Verify sensor math with custom echo duration &amp; bin height</p>
+                </div>
+              </div>
+              <div class="form-stack">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="calc-echo-us">Echo Duration (&mu;s)</label>
+                    <input type="number" id="calc-echo-us" value="1399.4" min="0" step="1" />
+                  </div>
+                  <div class="form-group">
+                    <label for="calc-height-cm">Bin Height (cm)</label>
+                    <input type="number" id="calc-height-cm" value="100" min="20" max="300" step="1" />
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="calc-prev-fill">Previous Fill (%)</label>
+                    <input type="number" id="calc-prev-fill" value="59" min="0" max="100" step="0.5" />
+                  </div>
+                  <div class="form-group">
+                    <label for="calc-elapsed-hrs">Elapsed Hours (&Delta;t)</label>
+                    <input type="number" id="calc-elapsed-hrs" value="2" min="0.1" step="0.1" />
+                  </div>
+                </div>
+                <div id="calc-sandbox-output" class="sandbox-output"></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 5: TRUCK MANAGEMENT ==================== -->
+        <section id="page-trucks" class="page-view">
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <h2 class="card-title">Collection Fleet Operations</h2>
+              </div>
+              <div class="toolbar-right">
+                <button id="assign-tasks-btn" class="btn btn-secondary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  <span>Assign Collection Tasks</span>
+                </button>
+                <button id="add-truck-btn" class="btn btn-primary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                  <span>Add Truck</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Truck ID</th>
+                    <th>Driver Name</th>
+                    <th>Vehicle Capacity</th>
+                    <th>Current Load</th>
+                    <th>Availability</th>
+                    <th>Assigned Bins</th>
+                    <th>Route Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="trucks-table-body"></tbody>
+              </table>
+            </div>
+            <div id="trucks-empty-state" class="empty-state hidden">
+              <p>No collection trucks registered in the fleet.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 6: ROUTE OPTIMIZATION ==================== -->
+        <section id="page-routes" class="page-view">
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <div class="form-inline">
+                  <label for="route-truck-select">Active Truck:</label>
+                  <select id="route-truck-select" class="select-input"></select>
+                </div>
+                <div class="form-inline">
+                  <label for="route-mode-select">Route Algorithm:</label>
+                  <select id="route-mode-select" class="select-input">
+                    <option value="comparison">Compare Manifest vs Nearest-Neighbor</option>
+                    <option value="manifest">Initial Urgency Manifest (Report Baseline)</option>
+                    <option value="optimized">Nearest-Neighbor Optimized Route</option>
+                  </select>
+                </div>
+              </div>
+              <div class="toolbar-right">
+                <div class="segmented-control" role="group" aria-label="Map view toggle">
+                  <button id="map-view-schematic" class="seg-btn active" type="button">Schematic Grid</button>
+                  <button id="map-view-leaflet" class="seg-btn" type="button">OpenStreetMap</button>
+                </div>
+                <button id="generate-route-btn" class="btn btn-primary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4"/></svg>
+                  <span>Generate Optimized Route</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="route-disclaimer">
+              <strong>Simulation Notice:</strong> Coordinates and distances use simulated municipal grid coordinates (with optional simulated map overlay) for algorithmic demonstration and do not represent live GPS or real road navigation.
+            </div>
+
+            <div class="grid-2-1">
+              <div class="map-panel">
+                <div id="schematic-map-container" class="schematic-map-container"></div>
+                <div id="leaflet-map-container" class="leaflet-map-container hidden"></div>
+              </div>
+
+              <div class="route-summary-panel" id="route-summary-panel">
+                <!-- Populated dynamically by routes.js / app.js -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 7: COLLECTION HISTORY ==================== -->
+        <section id="page-history" class="page-view">
+          <div class="kpi-grid kpi-grid-4" id="history-stats-cards"></div>
+
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <div class="search-box">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  <input type="text" id="history-search-input" placeholder="Filter by Bin ID or Zone..." />
+                </div>
+                <select id="history-truck-filter" class="select-input">
+                  <option value="ALL">All Trucks</option>
+                </select>
+                <select id="history-status-filter" class="select-input">
+                  <option value="ALL">All Collection Statuses</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Verified">Verified</option>
+                </select>
+              </div>
+              <div class="toolbar-right">
+                <button id="export-history-btn" class="btn btn-secondary btn-sm">Export CSV</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Collection Date &amp; Time</th>
+                    <th>Bin ID</th>
+                    <th>Zone</th>
+                    <th>Fill % at Pickup</th>
+                    <th>Assigned Truck</th>
+                    <th>Collection Status</th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body"></tbody>
+              </table>
+            </div>
+            <div id="history-empty-state" class="empty-state hidden">
+              <p>No collection history records match the active filters.</p>
+              <button id="clear-history-filters-btn" class="btn btn-secondary btn-sm">Clear Filters</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 8: SETTINGS ==================== -->
+        <section id="page-settings" class="page-view">
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Dispatch &amp; Prediction Thresholds</h2>
+                  <p class="card-subtitle">Persisted automatically in browser LocalStorage</p>
+                </div>
+              </div>
+              <form id="settings-form" class="form-stack">
+                <div class="form-group">
+                  <label for="setting-dispatch-threshold">Dispatch Threshold (%)</label>
+                  <input type="number" id="setting-dispatch-threshold" min="50" max="99" step="1" required />
+                  <small class="help-text">Bins at or above this fill level trigger immediate <code>DISPATCH_NOW</code>. Default: 80%.</small>
+                </div>
+                <div class="form-group">
+                  <label for="setting-overflow-hours">Overflow Prediction Threshold (Hours)</label>
+                  <input type="number" id="setting-overflow-hours" min="0.5" max="24" step="0.5" required />
+                  <small class="help-text">Bins predicted to fill within this timeframe trigger proactive <code>DISPATCH_NOW</code>. Default: 4 hours.</small>
+                </div>
+                <div class="form-group">
+                  <label for="setting-monitor-threshold">Monitoring Threshold (%)</label>
+                  <input type="number" id="setting-monitor-threshold" min="20" max="89" step="1" required />
+                  <small class="help-text">Bins at or above this threshold are flagged <code>SCHEDULE_NEXT_SHIFT</code>. Default: 60%.</small>
+                </div>
+                <div class="form-group">
+                  <label for="setting-bin-height">Default Ultrasonic Bin Height (cm)</label>
+                  <input type="number" id="setting-bin-height" min="40" max="300" step="5" required />
+                  <small class="help-text">Used when adding new smart bins or running sensor simulations. Default: 100 cm.</small>
+                </div>
+                <div class="btn-group">
+                  <button type="submit" class="btn btn-primary">Save Settings</button>
+                  <button type="button" id="reset-settings-btn" class="btn btn-secondary">Restore Defaults</button>
+                </div>
+              </form>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Demonstration &amp; Storage Controls</h2>
+                  <p class="card-subtitle">Manage simulated telemetry &amp; LocalStorage state</p>
+                </div>
+              </div>
+              <div class="form-stack">
+                <div class="setting-info-tile">
+                  <div>
+                    <strong>Auto-Simulation Stream</strong>
+                    <p>Periodically generate ultrasonic echo updates across all smart bins.</p>
+                  </div>
+                  <select id="setting-auto-sim" class="select-input">
+                    <option value="0">Off (Manual)</option>
+                    <option value="10000">Every 10 seconds</option>
+                    <option value="30000">Every 30 seconds</option>
+                  </select>
+                </div>
+                <div class="setting-info-tile">
+                  <div>
+                    <strong>Reset to Initial Report Demonstration Data</strong>
+                    <p>Restores BIN-101 through BIN-106, initial fleet trucks, and baseline dispatch manifest (<code>Depot &rarr; BIN-101 &rarr; BIN-102 &rarr; BIN-106 &rarr; BIN-104 &rarr; Depot</code>).</p>
+                  </div>
+                  <button type="button" id="reset-demo-data-btn" class="btn btn-danger-outline">Reset Demo Data</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Bin -->
+  <div id="bin-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bin-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="bin-modal-title">Add Smart Bin</h3>
+        <button class="icon-btn modal-close" data-close-modal="bin-modal" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="bin-form" class="form-stack">
+        <input type="hidden" id="bin-edit-mode" value="add" />
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="bin-id-input">Bin ID</label>
+            <input type="text" id="bin-id-input" placeholder="e.g., BIN-107" required />
+          </div>
+          <div class="form-group">
+            <label for="bin-zone-input">Collection Zone</label>
+            <input type="text" id="bin-zone-input" placeholder="e.g., Riverfront Market" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="bin-prev-fill-input">Previous Fill (%)</label>
+            <input type="number" id="bin-prev-fill-input" min="0" max="100" step="0.1" value="40" required />
+          </div>
+          <div class="form-group">
+            <label for="bin-curr-fill-input">Current Fill (%)</label>
+            <input type="number" id="bin-curr-fill-input" min="0" max="100" step="0.1" value="55" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="bin-elapsed-input">Elapsed Hours (&Delta;t)</label>
+            <input type="number" id="bin-elapsed-input" min="0.25" max="24" step="0.25" value="2" required />
+          </div>
+          <div class="form-group">
+            <label for="bin-height-input">Bin Height (cm)</label>
+            <input type="number" id="bin-height-input" min="40" max="300" step="1" value="100" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="bin-x-input">Simulated X Coordinate (0–100)</label>
+            <input type="number" id="bin-x-input" min="5" max="95" step="1" value="50" required />
+          </div>
+          <div class="form-group">
+            <label for="bin-y-input">Simulated Y Coordinate (0–100)</label>
+            <input type="number" id="bin-y-input" min="5" max="95" step="1" value="50" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="bin-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Bin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Truck -->
+  <div id="truck-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="truck-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="truck-modal-title">Add Collection Truck</h3>
+        <button class="icon-btn modal-close" data-close-modal="truck-modal" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="truck-form" class="form-stack">
+        <input type="hidden" id="truck-edit-mode" value="add" />
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="truck-id-input">Truck ID</label>
+            <input type="text" id="truck-id-input" placeholder="e.g., TRK-04" required />
+          </div>
+          <div class="form-group">
+            <label for="truck-driver-input">Driver Name</label>
+            <input type="text" id="truck-driver-input" placeholder="e.g., Arjun Mehta" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="truck-capacity-input">Vehicle Capacity (kg)</label>
+            <input type="number" id="truck-capacity-input" min="500" max="15000" step="100" value="4000" required />
+          </div>
+          <div class="form-group">
+            <label for="truck-load-input">Current Load (kg)</label>
+            <input type="number" id="truck-load-input" min="0" max="15000" step="50" value="0" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="truck-availability-input">Availability</label>
+            <select id="truck-availability-input" class="select-input">
+              <option value="Available">Available</option>
+              <option value="On Route">On Route</option>
+              <option value="Maintenance">Maintenance</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="truck-route-status-input">Route Status</label>
+            <select id="truck-route-status-input" class="select-input">
+              <option value="Idle at Depot">Idle at Depot</option>
+              <option value="Dispatched">Dispatched</option>
+              <option value="Collecting">Collecting</option>
+              <option value="Returning">Returning</option>
+              <option value="In Service Bay">In Service Bay</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="truck-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Truck</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Optional Leaflet JS (falls back cleanly if offline) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- Application Modules in Dependency Order -->
+  <script src="js/data.js"></script>
+  <script src="js/heap.js"></script>
+  <script src="js/prediction.js"></script>
+  <script src="js/routes.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
